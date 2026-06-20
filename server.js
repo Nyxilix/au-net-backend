@@ -35,6 +35,31 @@ app.use('/api/groups', require('./routes/groups'));
 
 app.get('/', (req, res) => res.send('AU-Net Backend Running'));
 
+// TEMPORARY — remove after creating admin
+app.get('/create-admin-temp-route', async (req, res) => {
+  try {
+    const bcrypt = require('bcryptjs');
+    const User = require('./models/User');
+    const hashed = await bcrypt.hash('admin123', 10);
+    const existing = await User.findOne({ username: 'aunet_admin' });
+    if (existing) return res.send('Admin already exists');
+    await User.create({
+      realName: 'AU-Net Admin',
+      username: 'aunet_admin',
+      email: 'admin@augustineuniversity.edu.ng',
+      password: hashed,
+      role: 'staff',
+      department: 'Administration',
+      avatar: 'AD',
+      idVerified: true,
+      isAdmin: true
+    });
+    res.send('✅ Admin created!');
+  } catch (err) {
+    res.send('Error: ' + err.message);
+  }
+});
+
 // ── Socket.IO ──
 // Store online users: { userId: socketId }
 const onlineUsers = {};
