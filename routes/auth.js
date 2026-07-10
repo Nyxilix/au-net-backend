@@ -32,7 +32,6 @@ const upload = multer({
 });
 
 // Helper: send OTP email
-// Helper: send OTP email (with fallback)
 async function sendOTPEmail(email, otp) {
   const transporter = nodemailer.createTransport({
     host:   'smtp.gmail.com',
@@ -62,23 +61,23 @@ router.post('/send-otp', async (req, res) => {
   global.otpStore        = global.otpStore || {};
   global.otpStore[email] = { otp, expiry };
 
-  // Try to send email but don't block if it fails
-  let emailSent = false;
-  try {
-    await sendOTPEmail(email, otp);
-    emailSent = true;
-    console.log(`✅ OTP email sent to ${email}`);
-  } catch (err) {
-    console.log(`⚠️ Email failed (${err.message}), OTP: ${otp}`);
-  }
+ try {
+  await sendOTPEmail(email, otp);
+  console.log(`✅ OTP email sent to ${email}`);
+} catch (err) {
+  console.error(`❌ Failed to send OTP email: ${err.message}`);
 
-  // Always return OTP so app can show it on screen
-  res.json({
-    success:   true,
-    message:   emailSent ? 'OTP sent to your email' : 'OTP generated',
-    otp,
-    emailSent,
+  return res.status(500).json({
+    success: false,
+    message: "Failed to send OTP. Please try again."
   });
+}
+
+
+res.json({
+  success: true,
+  message: "OTP sent successfully. Please check your email."
+});
 });
 
 // POST /api/auth/register
