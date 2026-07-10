@@ -3,6 +3,7 @@ const bcrypt    = require('bcryptjs');
 const jwt       = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const User      = require('../models/User');
+const multer = require("multer");
 const { uploadIDCard } = require('../utils/cloudinary');
 const path   = require('path');
 const fs     = require('fs');
