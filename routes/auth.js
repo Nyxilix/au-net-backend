@@ -3,7 +3,7 @@ const bcrypt    = require('bcryptjs');
 const jwt       = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const User      = require('../models/User');
-const multer = require('multer');
+const { uploadIDCard } = require('../utils/cloudinary');
 const path   = require('path');
 const fs     = require('fs');
 
@@ -81,7 +81,7 @@ router.post('/send-otp', async (req, res) => {
 });
 
 // POST /api/auth/register
-router.post('/register', upload.single('idCard'), async (req, res) => {
+router.post('/register', uploadIDCard.single('idCard'), async (req, res) => {
   console.log('Register body received:', req.body);
   const {
     realName = '', username = '', email = '',
@@ -120,7 +120,7 @@ router.post('/register', upload.single('idCard'), async (req, res) => {
     // Get ID card URL from uploaded file
 let idCardUrl = null;
 if (req.file) {
-  idCardUrl = `/uploads/idcards/${req.file.filename}`;
+  idCardUrl = req.file.path || req.file.secure_url;
 } else if (req.body.idCardUrl) {
   idCardUrl = req.body.idCardUrl;
 }
@@ -207,7 +207,7 @@ router.post('/login', async (req, res) => {
 });
 
 // POST /api/auth/resubmit-id
-router.post('/resubmit-id', upload.single('idCard'), async (req, res) => {
+router.post('/resubmit-id', uploadIDCard.single('idCard'), async (req, res) => {
   try {
     const { email } = req.body;
     const identifier = email?.trim() || '';
@@ -224,9 +224,11 @@ router.post('/resubmit-id', upload.single('idCard'), async (req, res) => {
     if (!user.idRejected) return res.status(400).json({ error: 'Your account has not been rejected' });
 
     let idCardUrl = null;
-    if (req.file) {
-      idCardUrl = `/uploads/${req.file.filename}`;
-    }
+if (req.file) {
+  idCardUrl = req.file.path || req.file.secure_url;
+} else if (req.body.idCardUrl) {
+  idCardUrl = req.body.idCardUrl;
+}
     if (!idCardUrl) return res.status(400).json({ error: 'Please upload a new ID card' });
 
     await User.findByIdAndUpdate(user._id, {

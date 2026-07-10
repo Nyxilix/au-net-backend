@@ -2,7 +2,7 @@ const router  = require('express').Router();
 const Post    = require('../models/Post');
 const User    = require('../models/User');
 const jwt     = require('jsonwebtoken');
-const multer  = require('multer');
+const { uploadMedia } = require('../utils/cloudinary');
 const path    = require('path');
 const fs      = require('fs');
 const { sendPushNotification } = require('../utils/pushNotifications');
@@ -111,19 +111,18 @@ router.get('/:id', auth, async (req, res) => {
 });
 
 // POST /api/posts — create post
-router.post('/', auth, upload.single('media'), async (req, res) => {
+router.post('/', auth, uploadMedia.single('media'), async (req, res) => {
   try {
     const { content, taggedUsers, group } = req.body;
     if (!content?.trim() && !req.file)
       return res.status(400).json({ error: 'Post must have text or media' });
 
-    let mediaUrl  = null;
-    let mediaType = null;
     if (req.file) {
-      const ext = path.extname(req.file.originalname).toLowerCase();
-      mediaType  = ['.mp4', '.mov', '.avi', '.webm'].includes(ext) ? 'video' : 'image';
-      mediaUrl   = `/api/posts/media/${req.file.filename}`;
-    }
+  const isVideo = req.file.resource_type === 'video' ||
+                  req.file.mimetype?.startsWith('video/');
+  mediaType = isVideo ? 'video' : 'image';
+  mediaUrl  = req.file.path || req.file.secure_url;
+}
 
     let tagged = [];
     if (taggedUsers) { try { tagged = JSON.parse(taggedUsers); } catch {} }
