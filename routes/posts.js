@@ -1,4 +1,5 @@
 const router  = require('express').Router();
+const multer = require("multer");
 const Post    = require('../models/Post');
 const User    = require('../models/User');
 const jwt     = require('jsonwebtoken');
